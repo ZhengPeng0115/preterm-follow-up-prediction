@@ -1,0 +1,25 @@
+# Data files (excluded from version control)
+/data/
+*.csv
+*.xlsx
+*.xls
+
+# IDE files
+.idea/
+.vscode/
+
+# Python build, cache, and test artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
