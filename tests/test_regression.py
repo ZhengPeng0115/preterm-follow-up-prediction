@@ -6,32 +6,31 @@ from pathlib import Path
 import unittest
 
 from fup_prediction.config import (
-    DEFAULT_FOLLOWUP_CSV,
-    DEFAULT_STATUSSCORES_CSV,
+    DEFAULT_TASKS,
     DEFAULT_TIMEPOINTS,
-    ExperimentConfig,
+    PathConfig,
 )
 from fup_prediction.data.cohort import prepare_timepoint_dataset
 from fup_prediction.features.engineering import get_full_clinical_features
-from fup_prediction.pipelines.prediction import prepare_prediction_dataframe
-from fup_prediction.pipelines.statistics import run_cohort_statistics
+from fup_prediction.pipeline import (
+    prepare_prediction_dataframe,
+    run_statistics_pipeline,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DATA_FOLLOWUP = PROJECT_ROOT / DEFAULT_FOLLOWUP_CSV
-DATA_SES = PROJECT_ROOT / DEFAULT_STATUSSCORES_CSV
+TEST_PATHS = PathConfig(data_dir=str(PROJECT_ROOT / "data"))
 
 
 @unittest.skipUnless(
-    DATA_FOLLOWUP.exists() and DATA_SES.exists(),
+    TEST_PATHS.followup_csv.exists() and TEST_PATHS.statusscores_csv.exists(),
     "Study CSV datasets not available in data/ directory.",
 )
 class TestRealDataRegression(unittest.TestCase):
     """Verify exact reproducibility of cohort counts, Table 1, and datasets."""
 
     def test_cohort_statistics_match_baseline(self) -> None:
-        summary, table1 = run_cohort_statistics(
-            followup_csv=DATA_FOLLOWUP,
-            statusscores_csv=DATA_SES,
+        summary, table1 = run_statistics_pipeline(
+            path_config=TEST_PATHS,
             verbose=False,
         )
         self.assertEqual(summary.n_admitted, 1142)
@@ -65,17 +64,10 @@ class TestRealDataRegression(unittest.TestCase):
             by_char.loc["Socio-economic status, mean (SD)", "p-value"],
             "<0.001",
         )
-        self.assertEqual(
-            by_char.loc["Laparotomy", "p-value"],
-            "<0.001",
-        )
+        self.assertEqual(by_char.loc["Laparotomy", "p-value"], "<0.001")
 
     def test_prediction_dataset_shapes_and_feature_order(self) -> None:
-        cfg = ExperimentConfig(
-            followup_csv=DATA_FOLLOWUP,
-            statusscores_csv=DATA_SES,
-        )
-        df_ready = prepare_prediction_dataframe(cfg)
+        df_ready = prepare_prediction_dataframe(TEST_PATHS)
         self.assertEqual(len(df_ready), 1142)
 
         full_features = get_full_clinical_features(df_ready)
@@ -93,7 +85,7 @@ class TestRealDataRegression(unittest.TestCase):
         }
         for tp in DEFAULT_TIMEPOINTS:
             df_tp = prepare_timepoint_dataset(
-                df_ready, full_features, cfg.tasks, tp
+                df_ready, full_features, DEFAULT_TASKS, tp
             )
             exp_rows, exp_cog, exp_ndi = expected[tp.name]
             self.assertEqual(len(df_tp), exp_rows)
@@ -101,7 +93,7 @@ class TestRealDataRegression(unittest.TestCase):
             self.assertEqual(int(df_tp["ndi"].sum()), exp_ndi)
             self.assertEqual(
                 list(df_tp.columns),
-                full_features + list(cfg.tasks),
+                full_features + list(DEFAULT_TASKS),
             )
 
 

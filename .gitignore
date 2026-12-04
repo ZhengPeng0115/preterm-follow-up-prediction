@@ -1,25 +1,38 @@
-# Data files (excluded from version control)
-/data/
-*.csv
-*.xlsx
-*.xls
-
-# IDE files
-.idea/
-.vscode/
-
-# Python build, cache, and test artifacts
+# Python build & cache artifacts
 __pycache__/
 *.py[cod]
 *$py.class
 *.egg-info/
 .eggs/
-build/
 dist/
+build/
 .pytest_cache/
-.ruff_cache/
 .mypy_cache/
+.ruff_cache/
 .coverage
 htmlcov/
-.venv/
+
+# Virtual environments
 venv/
+env/
+.venv/
+ENV/
+
+# IDE & OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Keep data/ folder placeholder in Git while strictly excluding all data files
+/data/*
+!/data/.gitkeep
+*.csv
+*.xlsx
+*.xls
+*.tsv
+*.parquet
+*.feather
+*.h5
+*.pkl
+*.pickle

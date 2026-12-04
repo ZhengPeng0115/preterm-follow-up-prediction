@@ -1,4 +1,4 @@
-"""Cohort descriptive statistics and Table 1 statistical comparison subpackage."""
+"""Cohort descriptive statistics and Table 1 comparison subpackage."""
 
 from fup_prediction.analysis.cohort_stats import (
     CohortSummary,

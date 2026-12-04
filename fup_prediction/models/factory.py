@@ -1,4 +1,4 @@
-"""Estimator and Bayesian hyperparameter search space factory."""
+"""Estimator and Bayesian hyperparameter search-space factory."""
 
 from __future__ import annotations
 

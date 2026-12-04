@@ -96,10 +96,6 @@ class TestCohortPreparation(unittest.TestCase):
         )
         self.assertEqual(list(out.columns), ["BW", "GA", "cognitive", "ndi"])
         self.assertEqual(len(out), 4)
-        # Row 0: healthy (0, 0)
-        # Row 1: neurology=2 -> ndi=1, cog=90 -> cognitive=0
-        # Row 2: neurology=3 (clipped to 2) & hearing=1 -> ndi=1, cognitive=0
-        # Row 3: cog=80 (<85) -> cognitive=1, ndi=1
         self.assertEqual(out["cognitive"].tolist(), [0, 0, 0, 1])
         self.assertEqual(out["ndi"].tolist(), [0, 1, 1, 1])
 

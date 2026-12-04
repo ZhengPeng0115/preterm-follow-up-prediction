@@ -8,24 +8,24 @@ from pathlib import Path
 import pandas as pd
 from sklearn.model_selection import StratifiedKFold
 
-from fup_prediction.config import CVConfig, DEFAULT_FIGURES_DIR
-from fup_prediction.evaluation.explainability import ShapAccumulator
+from fup_prediction.config import CVConfig, DEFAULT_PATH_CONFIG
 from fup_prediction.evaluation.metrics import (
     BinaryMetrics,
     CVSummary,
     aggregate_fold_metrics,
     evaluate_predictions,
 )
+from fup_prediction.evaluation.visualization import ShapAccumulator
 from fup_prediction.features.engineering import has_intermediate_features
-from fup_prediction.modeling.factory import (
+from fup_prediction.models.factory import (
     build_bayes_search,
     build_model_spec,
 )
-from fup_prediction.modeling.preprocessing import (
+from fup_prediction.training.preprocessing import (
     FoldPreprocessor,
     coerce_feature_frame,
 )
-from fup_prediction.modeling.thresholding import tune_threshold_oof
+from fup_prediction.training.thresholding import tune_threshold_oof
 
 
 def run_nested_cv(
@@ -36,7 +36,7 @@ def run_nested_cv(
     model_name: str,
     categorical_features: AbstractSet[str] = frozenset(),
     cv_config: CVConfig | None = None,
-    figures_dir: str | Path = DEFAULT_FIGURES_DIR,
+    figures_dir: str | Path = DEFAULT_PATH_CONFIG.figures_dir,
     save_shap_plots: bool = True,
 ) -> CVSummary:
     """Run leak-free nested cross-validation for one model and feature setting.
@@ -74,7 +74,6 @@ def run_nested_cv(
     targets = {t: df[t].values.astype(int) for t in task_list}
     is_intermediate = has_intermediate_features(feature_list)
 
-    # Validate model configuration upfront and determine model capabilities.
     prototype_spec = build_model_spec(model_name, is_intermediate, cfg)
     shap_accumulator = (
         ShapAccumulator(task_list)

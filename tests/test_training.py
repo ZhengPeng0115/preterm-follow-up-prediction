@@ -10,9 +10,9 @@ import numpy as np
 import pandas as pd
 
 from fup_prediction.config import CVConfig
-from fup_prediction.modeling.cv import run_nested_cv
-from fup_prediction.modeling.factory import build_model_spec
-from fup_prediction.modeling.preprocessing import (
+from fup_prediction.models.factory import build_model_spec
+from fup_prediction.training.cross_validation import run_nested_cv
+from fup_prediction.training.preprocessing import (
     FoldPreprocessor,
     coerce_feature_frame,
 )
@@ -42,7 +42,6 @@ class TestFoldPreprocessor(unittest.TestCase):
         x_train = prep.fit_transform(train_df)
         x_test = prep.transform(test_df)
 
-        # Train median is 20.0; train mode is 1.0 (unaffected by test 1000.0).
         np.testing.assert_allclose(x_train[:, 0], [10.0, 20.0, 30.0, 20.0])
         np.testing.assert_allclose(x_train[:, 1], [1.0, 1.0, 0.0, 1.0])
         np.testing.assert_allclose(x_test[:, 0], [20.0, 1000.0])

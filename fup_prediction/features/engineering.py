@@ -8,7 +8,7 @@ from pathlib import Path
 import pandas as pd
 
 from fup_prediction.config import (
-    DEFAULT_STATUSSCORES_CSV,
+    DEFAULT_PATH_CONFIG,
     EXCLUDED_COLUMN_PATTERN,
     FEATURES_TO_REMOVE,
     FOLLOWUP_COLUMN_PATTERN,
@@ -19,7 +19,7 @@ from fup_prediction.features.ses import lookup_ses
 
 def engineer_features(
     df: pd.DataFrame,
-    statusscores_path: str | Path = DEFAULT_STATUSSCORES_CSV,
+    statusscores_path: str | Path = DEFAULT_PATH_CONFIG.statusscores_csv,
     features_to_remove: Sequence[str] = FEATURES_TO_REMOVE,
     drop_excluded_columns: bool = True,
 ) -> pd.DataFrame:

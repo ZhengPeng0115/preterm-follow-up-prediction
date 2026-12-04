@@ -1,6 +1,5 @@
-"""Evaluation metrics and SHAP explainability subpackage."""
+"""Evaluation metrics and SHAP visualization subpackage."""
 
-from fup_prediction.evaluation.explainability import ShapAccumulator
 from fup_prediction.evaluation.metrics import (
     BinaryMetrics,
     CVSummary,
@@ -9,6 +8,7 @@ from fup_prediction.evaluation.metrics import (
     evaluate_predictions,
     format_metric,
 )
+from fup_prediction.evaluation.visualization import ShapAccumulator
 
 __all__ = [
     "BinaryMetrics",

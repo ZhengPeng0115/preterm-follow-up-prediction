@@ -8,8 +8,8 @@ import numpy as np
 import pandas as pd
 
 from fup_prediction.config import (
+    DEFAULT_PATH_CONFIG,
     DEFAULT_POSTAL_CODE_MODE,
-    DEFAULT_STATUSSCORES_CSV,
     POSTAL_CODE_SENTINEL_CODES,
     STATUS_SCORE_COLUMNS,
 )
@@ -34,7 +34,7 @@ def _assign_status_edition(year_admission: pd.Series) -> np.ndarray:
 
 def lookup_ses(
     df: pd.DataFrame,
-    statusscores_path: str | Path = DEFAULT_STATUSSCORES_CSV,
+    statusscores_path: str | Path = DEFAULT_PATH_CONFIG.statusscores_csv,
 ) -> pd.Series:
     """Look up Socio-Economic Status (SES) scores by admission year and postal code.
 

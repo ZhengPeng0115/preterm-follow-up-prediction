@@ -1,16 +1,12 @@
-"""Configuration constants and typed dataclasses for the FUP prediction study."""
+"""Configuration constants, typed dataclasses, and CLI resolution helpers."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
-
-DEFAULT_DATA_DIR = Path("data")
-DEFAULT_FIGURES_DIR = Path("figures")
-DEFAULT_FOLLOWUP_CSV = DEFAULT_DATA_DIR / "followupPrediction.csv"
-DEFAULT_STATUSSCORES_CSV = DEFAULT_DATA_DIR / "statusscores.csv"
 
 SENTINEL_VALUES: dict[str | int, float] = {
     "#NULL!": np.nan,
@@ -21,7 +17,6 @@ SENTINEL_VALUES: dict[str | int, float] = {
 }
 
 POSTAL_CODE_SENTINEL_CODES: tuple[int, ...] = (999, 9999)
-
 DEFAULT_POSTAL_CODE_MODE = 5213
 
 STATUS_SCORE_COLUMNS: tuple[str, ...] = (
@@ -145,6 +140,31 @@ STATISTICS_NUMERIC_COLUMNS: tuple[str, ...] = (
 
 
 @dataclass(frozen=True)
+class PathConfig:
+    """Filesystem locations for input datasets and generated figures."""
+
+    data_dir: str = "data"
+    followup_filename: str = "followupPrediction.csv"
+    statusscores_filename: str = "statusscores.csv"
+    figures_dir: str = "figures"
+
+    @property
+    def followup_csv(self) -> Path:
+        """Full path to the clinical follow-up cohort CSV file."""
+        return Path(self.data_dir) / self.followup_filename
+
+    @property
+    def statusscores_csv(self) -> Path:
+        """Full path to the Dutch SCP status scores CSV file."""
+        return Path(self.data_dir) / self.statusscores_filename
+
+    @property
+    def figures_path(self) -> Path:
+        """Path object for the SHAP figures output directory."""
+        return Path(self.figures_dir)
+
+
+@dataclass(frozen=True)
 class CVConfig:
     """Hyperparameters governing nested cross-validation and thresholding."""
 
@@ -195,6 +215,7 @@ class TimepointConfig:
 class CaseConfig:
     """Definition of a modeling comparison case."""
 
+    key: str
     case_id: str
     name: str
     model_name: str
@@ -209,8 +230,8 @@ class CaseConfig:
         return self.name
 
 
-DEFAULT_TIMEPOINTS: tuple[TimepointConfig, ...] = (
-    TimepointConfig(
+TIMEPOINT_CONFIGS: dict[str, TimepointConfig] = {
+    "2y": TimepointConfig(
         name="2y",
         neurology_col="Neurologie_LNR_24",
         vision_col="Visus_LNR_24",
@@ -218,7 +239,7 @@ DEFAULT_TIMEPOINTS: tuple[TimepointConfig, ...] = (
         cognitive_col="y2_BSID3NL_composiet_cognitie_cor",
         extra_features=(),
     ),
-    TimepointConfig(
+    "5y": TimepointConfig(
         name="5y",
         neurology_col="Neurologie_LNR_5y",
         vision_col="Visus_LNR_5y",
@@ -234,7 +255,7 @@ DEFAULT_TIMEPOINTS: tuple[TimepointConfig, ...] = (
             "y2_BSID3NL_composiet_cognitie_cor",
         ),
     ),
-    TimepointConfig(
+    "8y": TimepointConfig(
         name="8y",
         neurology_col="Neurologie_LNR_8y",
         vision_col="Visus_LNR_8y",
@@ -258,43 +279,143 @@ DEFAULT_TIMEPOINTS: tuple[TimepointConfig, ...] = (
             "y5_TIQ",
         ),
     ),
-)
+}
 
-DEFAULT_CASES: tuple[CaseConfig, ...] = (
-    CaseConfig(
+CANONICAL_TIMEPOINTS: tuple[str, ...] = ("2y", "5y", "8y")
+
+CASE_CONFIGS: dict[str, CaseConfig] = {
+    "case1": CaseConfig(
+        key="case1",
         case_id="Case 1",
         name="LogReg (Guideline Features)",
         model_name="logreg",
         feature_set="guideline",
         prefix="case1_logreg_guild",
     ),
-    CaseConfig(
+    "case2": CaseConfig(
+        key="case2",
         case_id="Case 2",
         name="LogReg (Full Clinical Features)",
         model_name="logreg",
         feature_set="full",
         prefix="case2_logreg_full",
     ),
-    CaseConfig(
+    "case3": CaseConfig(
+        key="case3",
         case_id="Case 3",
         name="XGBoost (Full Clinical Features)",
         model_name="xgboost",
         feature_set="full",
         prefix="case3_xgboost_full",
     ),
+}
+
+CANONICAL_CASES: tuple[str, ...] = ("case1", "case2", "case3")
+
+CASE_ALIASES: dict[str, str] = {
+    "1": "case1",
+    "logreg_guideline": "case1",
+    "logreg_guild": "case1",
+    "guideline": "case1",
+    "2": "case2",
+    "logreg_full": "case2",
+    "3": "case3",
+    "xgboost": "case3",
+    "xgb": "case3",
+    "xgboost_full": "case3",
+}
+
+DEFAULT_TIMEPOINTS: tuple[TimepointConfig, ...] = tuple(
+    TIMEPOINT_CONFIGS[k] for k in CANONICAL_TIMEPOINTS
 )
+DEFAULT_CASES: tuple[CaseConfig, ...] = tuple(
+    CASE_CONFIGS[k] for k in CANONICAL_CASES
+)
+DEFAULT_PATH_CONFIG = PathConfig()
+DEFAULT_CV_CONFIG = CVConfig()
 
 
 @dataclass(frozen=True)
 class ExperimentConfig:
     """Top-level configuration for running multi-year prediction experiments."""
 
-    followup_csv: Path = DEFAULT_FOLLOWUP_CSV
-    statusscores_csv: Path = DEFAULT_STATUSSCORES_CSV
-    figures_dir: Path = DEFAULT_FIGURES_DIR
+    paths: PathConfig = field(default_factory=PathConfig)
     tasks: tuple[str, ...] = DEFAULT_TASKS
     cv: CVConfig = field(default_factory=CVConfig)
     timepoints: tuple[TimepointConfig, ...] = DEFAULT_TIMEPOINTS
     cases: tuple[CaseConfig, ...] = DEFAULT_CASES
     categorical_features: frozenset[str] = ALL_CATEGORICAL_FEATURES
     save_shap_plots: bool = True
+
+
+DEFAULT_EXPERIMENT_CONFIG = ExperimentConfig()
+
+
+def resolve_cases(case_args: Sequence[str] | None) -> tuple[CaseConfig, ...]:
+    """Resolve CLI case identifiers or aliases into canonical CaseConfigs.
+
+    Args:
+        case_args: Sequence of case names/aliases (e.g., ``['case1', 'xgb']``
+            or ``['all']``). ``None`` selects all canonical cases.
+
+    Returns:
+        Deduplicated tuple of :class:`CaseConfig` objects in requested order.
+    """
+    if not case_args:
+        return DEFAULT_CASES
+
+    normalized = [str(c).lower().strip().replace("-", "_") for c in case_args]
+    if "all" in normalized:
+        return DEFAULT_CASES
+
+    resolved: list[CaseConfig] = []
+    seen: set[str] = set()
+    for raw_arg, norm in zip(case_args, normalized):
+        canonical = CASE_ALIASES.get(norm, norm)
+        if canonical in CASE_CONFIGS:
+            if canonical not in seen:
+                seen.add(canonical)
+                resolved.append(CASE_CONFIGS[canonical])
+        else:
+            print(f"Warning: Unknown case identifier '{raw_arg}', skipping.")
+
+    return tuple(resolved) if resolved else DEFAULT_CASES
+
+
+def resolve_timepoints(
+    timepoint_args: Sequence[str] | None,
+) -> tuple[TimepointConfig, ...]:
+    """Resolve CLI timepoint identifiers into canonical TimepointConfigs.
+
+    Args:
+        timepoint_args: Sequence of timepoint names (e.g., ``['2y', '5y']`` or
+            ``['all']``). ``None`` selects all canonical timepoints.
+
+    Returns:
+        Deduplicated tuple of :class:`TimepointConfig` objects.
+    """
+    if not timepoint_args:
+        return DEFAULT_TIMEPOINTS
+
+    normalized = [str(t).lower().strip() for t in timepoint_args]
+    if "all" in normalized:
+        return DEFAULT_TIMEPOINTS
+
+    resolved: list[TimepointConfig] = []
+    seen: set[str] = set()
+    for raw_arg, norm in zip(timepoint_args, normalized):
+        if norm in ("2", "24m"):
+            norm = "2y"
+        elif norm == "5":
+            norm = "5y"
+        elif norm == "8":
+            norm = "8y"
+
+        if norm in TIMEPOINT_CONFIGS:
+            if norm not in seen:
+                seen.add(norm)
+                resolved.append(TIMEPOINT_CONFIGS[norm])
+        else:
+            print(f"Warning: Unknown timepoint '{raw_arg}', skipping.")
+
+    return tuple(resolved) if resolved else DEFAULT_TIMEPOINTS

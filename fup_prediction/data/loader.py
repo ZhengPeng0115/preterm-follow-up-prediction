@@ -42,7 +42,7 @@ def replace_sentinels(
 
 
 def filter_eligible_cohort(df: pd.DataFrame) -> pd.DataFrame:
-    """Filter dataset to active NICU admissions without lethal congenital anomalies.
+    """Filter dataset to active NICU admissions without lethal anomalies.
 
     Applies the primary study inclusion criterion:
     ``Active_and_NICU == 1`` and ``Cong_letaal == 0``.

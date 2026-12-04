@@ -13,7 +13,7 @@ from fup_prediction.evaluation.metrics import (
     evaluate_predictions,
     format_metric,
 )
-from fup_prediction.modeling.thresholding import find_optimal_threshold
+from fup_prediction.training.thresholding import find_optimal_threshold
 
 
 class TestBinaryMetrics(unittest.TestCase):
@@ -22,7 +22,6 @@ class TestBinaryMetrics(unittest.TestCase):
     def test_compute_confusion_metrics_standard_case(self) -> None:
         y_true = np.array([1, 1, 0, 0, 1, 0])
         y_pred = np.array([1, 0, 0, 1, 1, 0])
-        # TP=2, FN=1, TN=2, FP=1
         sens, spec, ppv, npv = compute_confusion_metrics(y_true, y_pred)
         self.assertAlmostEqual(sens, 2 / 3)
         self.assertAlmostEqual(spec, 2 / 3)
@@ -70,8 +69,6 @@ class TestThresholding(unittest.TestCase):
     def test_find_optimal_threshold_selects_earliest_maximum(self) -> None:
         y_true = np.array([0, 0, 1, 1])
         y_proba = np.array([0.10, 0.20, 0.80, 0.90])
-        # All thresholds in [0.21, 0.80] yield balanced accuracy 1.0;
-        # earliest grid point in linspace(0.01, 0.99, 99) is 0.21.
         thresh = find_optimal_threshold(y_true, y_proba)
         self.assertAlmostEqual(thresh, 0.21)
 
